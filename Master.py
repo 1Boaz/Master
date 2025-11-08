@@ -37,6 +37,9 @@ class Master:
             if pressed == Button.LEFT:
                 # Goes back by 1 run
                 self.current_run -= 1
+                # Bound checking
+                if self.current_run <= 0:
+                    self.current_run = 2
                 # Waits until released
                 while self.runs.Robot.hub.buttons.pressed():
                     await wait(10)
@@ -45,6 +48,9 @@ class Master:
             elif pressed == Button.RIGHT:
                 # Goes forward by 1 run
                 self.current_run += 1
+                # Bound checking
+                if self.current_run >= 2:
+                    self.current_run = 1
                 # Waits until released
                 while self.runs.Robot.hub.buttons.pressed():
                     await wait(10)

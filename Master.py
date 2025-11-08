@@ -1,5 +1,5 @@
 from pybricks.parameters import Button
-from pybricks.tools import wait
+from pybricks.tools import wait, run_task
 
 from Runs import Run1, Run2
 from Robot import Robot
@@ -13,11 +13,11 @@ class Runs:
 
     # Defines/Imports run 1 in the Runs class
     def run1(self):
-        Run1.run1(self)
+        Run1.run1(self.Robot)
 
     # Defines/Imports run 2 in the Runs class
-    def run2(self):
-        Run2.run2(self)
+    async def run2(self):
+        await Run2.run2(self.Robot)
 
 
 # Class to contain Master logic
@@ -29,37 +29,47 @@ class Master:
         self.runs.Robot.hub.display.number(self.current_run)
 
     # Main logic for the Master
-    def main(self):
+    async def main(self):
         # Don`t stop until program is terminated
         while True:
+            pressed = self.runs.Robot.hub.buttons.pressed()
             # Checks which buttons were pressed
-            if self.runs.Robot.hub.buttons.pressed() == Button.LEFT:
+            if pressed == Button.LEFT:
                 # Goes back by 1 run
                 self.current_run -= 1
+                # Waits until released
+                while self.runs.Robot.hub.buttons.pressed():
+                    await wait(10)
                 # Updates the Display
                 self.runs.Robot.hub.display.number(self.current_run)
-            elif self.runs.Robot.hub.buttons.pressed() == Button.RIGHT:
+            elif pressed == Button.RIGHT:
                 # Goes forward by 1 run
                 self.current_run += 1
+                # Waits until released
+                while self.runs.Robot.hub.buttons.pressed():
+                    await wait(10)
                 # Updates the Display
                 self.runs.Robot.hub.display.number(self.current_run)
-            elif self.runs.Robot.hub.buttons.pressed() == Button.CENTER:
-                self.call_run()
-            # Debounce of 10 milliseconds to mitigate double clicks
-            wait(10)
+            elif pressed == Button.CENTER:
+                await self.call_run()
 
-    def call_run(self) -> None:
+    async def call_run(self) -> None:
         # Matches the current run and runs it
         match self.current_run:
             case 1:
                 self.runs.run1()
             case 2:
-                self.runs.run2()
+                await self.runs.run2()
             # Default case if none of the above matched
             case _:
                 self.current_run = 1
 
 
-if __name__ == "__main__":
+# Async main function for allowance of async runs
+async def main():
     master = Master()
-    master.main()
+    await master.main()
+
+if __name__ == "__main__":
+    run_task(main())
+

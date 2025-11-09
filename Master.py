@@ -34,7 +34,7 @@ class Master:
         while True:
             pressed = self.runs.Robot.hub.buttons.pressed()
             # Checks which buttons were pressed
-            if pressed == Button.LEFT:
+            if pressed in Button.LEFT:
                 # Goes back by 1 run
                 self.current_run -= 1
                 # Bound checking
@@ -45,7 +45,7 @@ class Master:
                     await wait(10)
                 # Updates the Display
                 self.runs.Robot.hub.display.number(self.current_run)
-            elif pressed == Button.RIGHT:
+            elif pressed in Button.RIGHT:
                 # Goes forward by 1 run
                 self.current_run += 1
                 # Bound checking

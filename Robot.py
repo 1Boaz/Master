@@ -42,7 +42,7 @@ class Robot:
         else:
             while self.largeMotorRight.angle() < degrees and self.largeMotorLeft.angle() < degrees:
                 pass
-        self.movement.stop()
+        self.movement.hold()
 
     # Starts driving at a specified speed(at percentage %) for each wheel and steer(default to 0)
     def go_tank(self, right_speed, left_speed):
@@ -62,6 +62,58 @@ class Robot:
         self.largeMotorRight.run_angle(to_percentage(right_speed, True), right_distance, wait=True, then=Stop.HOLD),
         self.largeMotorLeft.run_angle(to_percentage(left_speed, True), left_distance, wait=True, then=Stop.HOLD)
         )
+
+# Used to squere(align) on a line
+    async def line_squaring(self, speed: int, start_from_white: bool, times=3, delay=2.5, right_threshold=20, left_threshold=20):
+        # Repetes the squaring a number of times
+        for _ in range(times):
+            # Starts diving at the specified speed
+            current_speed = to_percentage(speed, True)
+            self.largeMotorLeft.run(current_speed)
+            self.largeMotorRight.run(current_speed)
+
+            # Checks which function to use
+            if start_from_white:
+                # Starts both motor tasks
+                right_task = self._wait_for_line_white(self.colorSensorRight, self.largeMotorRight, delay, right_threshold)
+                left_task = self._wait_for_line_white(self.ColorSensorLeft, self.largeMotorLeft, delay, left_threshold)
+            else:
+                # Starts both motor tasks
+                right_task = self._wait_for_line_black(self.colorSensorRight, self.largeMotorRight, delay, right_threshold)
+                left_task = self._wait_for_line_black(self.ColorSensorLeft, self.largeMotorLeft, delay, left_threshold)
+
+            # Awaits for the tasks to complete
+            await multitask(
+                right_task,
+                left_task
+            )
+
+            # Give the robot a moment to physically settle
+            wait(100)
+
+            # Reverses the motion for the next pass
+            speed *= -1
+            start_from_white = not start_from_white
+        
+        # After all alignment passes are done, stop the robot completely.
+        self.movement.stop()
+
+
+    # Stops the motor when the sensor reflaction is under the threshold(dark color probably black)
+    def _wait_for_line_black(self, color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
+        # The loop waits for the color sensor to see the black part of the line
+        while color_sensor.reflection() > threshold:
+            # Delay to not overload the processor with checks
+            wait(delay)
+        motor.hold()
+
+    # Stops the motor when the sensor reflaction is above the threshold(light color probably white)
+    def _wait_for_line_white(self, color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
+        # The loop waits for the color sensor to see the white part of the line
+        while color_sensor.reflection() < threshold:
+            # Delay to not overload the processor with checks
+            wait(delay)
+        motor.hold()
 
 
 # A helper function to convert and wait from seconds to milliseconds

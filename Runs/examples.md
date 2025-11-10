@@ -4,16 +4,16 @@
 
 This file explains every custom function and commonly used pattern for an FLL robot.
 
-### How to access the normal pybricks functions
-Sometimes you need to use a function that is not coded in the Robot class (for example: displaying on the screen, moving with the drive\_base native functions or making a sound), for that we made sure to expose the following variables:
+### How to access the normal Pybricks functions
+Sometimes you need to use a function that is not coded in the `Robot` class (for example: displaying on the screen, moving with the `DriveBase` native functions, or making a sound). For that, we made sure to expose the following variables:
 
-*   **largeMotorLeft**: A motor instance with the largeMotorLeft port.
-*   **largeMotorRight**: A motor instance with the largeMotorRight port.
-*   **attachmentMotorLeft**: A motor instance with the attachmentMotorLeft port.
-*   **attachmentMotorRight**: A motor instance with the attachmentMotorRight port.
-*   **ColorSensorLeft**: A color sensor instance pointing to ColorSensorLeft.
-*   **colorSensorRight**: A color sensor instance pointing to ColorSensorRight.
-*   **movement**: A DriveBase object for controlling the robot's movement.
+*   **largeMotorLeft**: A motor instance with the `largeMotorLeft` port.
+*   **largeMotorRight**: A motor instance with the `largeMotorRight` port.
+*   **attachmentMotorLeft**: A motor instance with the `attachmentMotorLeft` port.
+*   **attachmentMotorRight**: A motor instance with the `attachmentMotorRight` port.
+*   **ColorSensorLeft**: A color sensor instance pointing to `ColorSensorLeft`.
+*   **colorSensorRight**: A color sensor instance pointing to `colorSensorRight`.
+*   **movement**: A `DriveBase` object for controlling the robot's movement.
 
 ### Example:
 ```python
@@ -26,7 +26,7 @@ def accessing_pybricks_functions(robot):
 ### Drives forward at 50% speed and does not stop on its own.
 
 ```python
-from Robot import wait_secs 
+from Robot import wait_secs
 
 def run_go_example(robot):
     # Starts the robot moving
@@ -36,7 +36,7 @@ def run_go_example(robot):
     wait_secs(2)
 
     # You must explicitly stop the robot
-    robot.BaseDrive.stop()
+    robot.movement.stop()
 ```
 
 ## Example of `go_for_seconds()`
@@ -46,7 +46,7 @@ def run_go_example(robot):
 ```python
 def run_go_for_seconds_example(robot):
     # This single command handles starting, waiting, and stopping
-    robot.go_for_seconds(2.5, 30) 
+    robot.go_for_seconds(speed=30, seconds=2.5)
 ```
 
 ## Example of `go_for_degrees()`
@@ -74,18 +74,18 @@ def run_go_tank_example(robot):
     wait_secs(1.5)
 
     # You must explicitly stop the robot
-    robot.BaseDrive.stop()
+    robot.movement.stop()
 ```
 
 ---
 
 ## Understanding `async` and `await`
 
-The next two functions, `go_tank_for_seconds` and `go_tank_for_degrees`, are special. They are defined as `async` functions.
+The following functions are special. They are defined as `async` functions.
 
 *   An `async` function has the ability to be paused and resumed.
 *   The `await` keyword is used to call and **wait** for an `async` function to complete.
-*   You can only use `await` inside another `async` function (That's why `run_go_tank_for_seconds_example()` and `run_go_tank_for_degrees_example()` are declared as `async`).
+*   You can only use `await` inside another `async` function.
 
 This allows the robot to perform multiple actions at once (like running two motors for different times) and ensures your program waits for those complex actions to finish before moving on.
 
@@ -96,9 +96,9 @@ This allows the robot to perform multiple actions at once (like running two moto
 ```python
 # This function must be async to use 'await'
 async def run_go_tank_for_seconds_example(robot):
-    # 'await' tells the program to wait here until the robot has 
+    # 'await' tells the program to wait here until the robot has
     # finished its 3-second movement.
-    await robot.go_tank_for_seconds(right_seconds=3, left_seconds=3, right_speed=50, left_speed=25)
+    await robot.go_tank_for_seconds(right_speed=50, left_speed=25, right_seconds=3, left_seconds=3)
 ```
 ## Example of `go_tank_for_degrees()`
 
@@ -110,6 +110,30 @@ async def run_go_tank_for_degrees_example(robot):
     # 'await' tells the program to wait here until both motors
     # have completed their full rotations.
     await robot.go_tank_for_degrees(right_speed=40, left_speed=40, right_distance=-360, left_distance=360)
+```
+
+## Example of `line_squaring()`
+
+### Aligns the robot perfectly perpendicular to a line that is half-black and half-white. This is a very common and useful maneuver in FLL.
+
+This is an advanced `async` function that uses multitasking internally to achieve a precise alignment. It works by driving forward until both sensors see the line, then driving backward until they see the edge again, repeating this process for high accuracy.
+
+**Important:** Before using this function, you must calibrate your sensors to find the correct `threshold` value.
+
+```python
+# This function must be async to use 'await'
+async def run_line_squaring_example(robot):
+    # 'await' tells the program to wait until the robot has finished
+    # its entire multi-step alignment process.
+    await robot.line_squaring(
+        speed=20,               # The speed for the alignment movements
+        start_from_white=True,  # True if the robot starts on white and moves to black
+        times=3,                # Number of forward/backward passes for accuracy
+        right_threshold=50,     # The calibrated threshold for the right sensor
+        left_threshold=50       # The calibrated threshold for the left sensor
+    )
+
+    # The robot is now perfectly straight on the line
 ```
 
 ## Example of Multitasking (`await multitask`)
@@ -128,11 +152,11 @@ async def run_multitasking_example(robot):
     # and waits for ALL of them to finish.
     await multitask(
         # Task 1: Drive the base straight for 200mm
-        robot.BaseDrive.straight(200),
-        
+        robot.movement.straight(200),
+
         # Task 2: Run the left attachment motor 90 degrees at 75% speed
         robot.attachmentMotorLeft.run_angle(
-            speed=to_percentage(75, False), 
+            speed=to_percentage(75, False),
             rotation_angle=90,
             then=Stop.HOLD
         )

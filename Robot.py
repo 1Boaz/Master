@@ -22,32 +22,13 @@ class Robot:
         self.movement.settings(to_percentage(75, True), 750, 150, 750)
 
     # Starts driving at a specified speed(at percentage %) and steer(defaults to 0)
-    def go(self, speed, steer=0):
+    async def go(self, speed, steer=0):
         self.movement.drive(to_percentage(speed, True), steer)
-
-    # Starts driving at a specified speed(at percentage %) and steer(defaults to 0) stops after the specified amount of seconds
-    def go_for_seconds(self, speed, seconds, steer=0):
-        self.movement.drive(to_percentage(speed, True), steer)
-        wait_secs(seconds)
-        self.movement.stop()
 
     # Starts driving at a specified speed(at percentage %) and steer(defaults to 0) stops after the specified amount of seconds
     async def go_for_seconds_async(self, speed, seconds, steer=0):
         self.movement.drive(to_percentage(speed, True), steer)
         await wait(seconds * 1000)
-        self.movement.stop()
-
-    # Starts driving at a specified speed(at percentage %) and steer and stops after the specified amount of degrees
-    def go_for_degrees(self, speed, degrees, steer=0):
-        self.largeMotorRight.reset_angle(0)
-        self.largeMotorLeft.reset_angle(0)
-        self.movement.drive(to_percentage(speed, True), steer)
-        if degrees < 0:
-            while self.largeMotorRight.angle() > degrees and self.largeMotorLeft.angle() > degrees:
-                pass
-        else:
-            while self.largeMotorRight.angle() < degrees and self.largeMotorLeft.angle() < degrees:
-                pass
         self.movement.stop()
 
 
@@ -65,7 +46,7 @@ class Robot:
         self.movement.stop()
 
     # Starts driving at a specified speed(at percentage %) for each wheel and steer(default to 0)
-    def go_tank(self, right_speed, left_speed):
+    async def go_tank(self, right_speed, left_speed):
         self.largeMotorRight.run(to_percentage(right_speed, True))
         self.largeMotorLeft.run(to_percentage(left_speed, True))
 

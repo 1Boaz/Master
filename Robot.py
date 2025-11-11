@@ -31,6 +31,12 @@ class Robot:
         wait_secs(seconds)
         self.movement.stop()
 
+    # Starts driving at a specified speed(at percentage %) and steer(defaults to 0) stops after the specified amount of seconds
+    async def go_for_seconds_async(self, speed, seconds, steer=0):
+        self.movement.drive(to_percentage(speed, True), steer)
+        await wait(seconds * 1000)
+        self.movement.stop()
+
     # Starts driving at a specified speed(at percentage %) and steer and stops after the specified amount of degrees
     def go_for_degrees(self, speed, degrees, steer=0):
         self.largeMotorRight.reset_angle(0)
@@ -42,10 +48,29 @@ class Robot:
         else:
             while self.largeMotorRight.angle() < degrees and self.largeMotorLeft.angle() < degrees:
                 pass
-        self.movement.hold()
+        self.movement.stop()
+
+
+    # Starts driving at a specified speed(at percentage %) and steer and stops after the specified amount of degrees
+    async def go_for_degrees_async(self, speed, degrees, steer=0):
+        self.largeMotorRight.reset_angle(0)
+        self.largeMotorLeft.reset_angle(0)
+        self.movement.drive(to_percentage(speed, True), steer)
+        if degrees < 0:
+            while self.largeMotorRight.angle() > degrees and self.largeMotorLeft.angle() > degrees:
+                await wait(10)
+        else:
+            while self.largeMotorRight.angle() < degrees and self.largeMotorLeft.angle() < degrees:
+                await wait(10)
+        self.movement.stop()
 
     # Starts driving at a specified speed(at percentage %) for each wheel and steer(default to 0)
     def go_tank(self, right_speed, left_speed):
+        self.largeMotorRight.run(to_percentage(right_speed, True))
+        self.largeMotorLeft.run(to_percentage(left_speed, True))
+
+    # Starts driving at a specified speed(at percentage %) for each wheel and steer(default to 0)
+    async def go_tank_async(self, right_speed, left_speed):
         self.largeMotorRight.run(to_percentage(right_speed, True))
         self.largeMotorLeft.run(to_percentage(left_speed, True))
 
@@ -57,15 +82,15 @@ class Robot:
         )
 
     # Starts driving at a specified speed(at percentage %) for each wheel and stops after the specified amount of degrees for each wheel
-    async def go_tank_for_degrees(self, right_speed, left_speed, right_distance, left_distance):
+    async def go_tank_for_degrees_async(self, right_speed, left_speed, right_distance, left_distance):
         await multitask(
         self.largeMotorRight.run_angle(to_percentage(right_speed, True), right_distance, wait=True, then=Stop.HOLD),
         self.largeMotorLeft.run_angle(to_percentage(left_speed, True), left_distance, wait=True, then=Stop.HOLD)
         )
 
-# Used to squere(align) on a line
-    async def line_squaring(self, speed: int, start_from_white: bool, times=3, delay=2.5, right_threshold=20, left_threshold=20):
-        # Repetes the squaring a number of times
+    # Used to square(align) on a line
+    async def line_squaring(self, speed: int, start_from_white: bool, times=3, delay=0.5, right_threshold=20, left_threshold=20):
+        # Repeats the squaring a number of times
         for _ in range(times):
             # Starts diving at the specified speed
             current_speed = to_percentage(speed, True)
@@ -89,30 +114,32 @@ class Robot:
             )
 
             # Give the robot a moment to physically settle
-            wait(100)
+            wait_secs(0.1)
 
             # Reverses the motion for the next pass
             speed *= -1
             start_from_white = not start_from_white
-        
+
         # After all alignment passes are done, stop the robot completely.
         self.movement.stop()
 
 
-    # Stops the motor when the sensor reflaction is under the threshold(dark color probably black)
-    def _wait_for_line_black(self, color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
+    # Stops the motor when the sensor reflection is under the threshold(dark color probably black)
+    @staticmethod
+    async def _wait_for_line_black(color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
         # The loop waits for the color sensor to see the black part of the line
         while color_sensor.reflection() > threshold:
             # Delay to not overload the processor with checks
-            wait(delay)
+            wait_secs(delay)
         motor.hold()
 
-    # Stops the motor when the sensor reflaction is above the threshold(light color probably white)
-    def _wait_for_line_white(self, color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
+    # Stops the motor when the sensor reflection is above the threshold(light color probably white)
+    @staticmethod
+    async def _wait_for_line_white(color_sensor: ColorSensor, motor: Motor, delay: float, threshold: int):
         # The loop waits for the color sensor to see the white part of the line
         while color_sensor.reflection() < threshold:
             # Delay to not overload the processor with checks
-            wait(delay)
+            wait_secs(delay)
         motor.hold()
 
 

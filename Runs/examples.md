@@ -124,14 +124,8 @@ This is an advanced `async` function that uses multitasking internally to achiev
 # This function must be async to use 'await'
 async def run_line_squaring_example(robot):
     # 'await' tells the program to wait until the robot has finished
-    # its entire multi-step alignment process.
-    await robot.line_squaring(
-        speed=20,               # The speed for the alignment movements
-        start_from_white=True,  # True if the robot starts on white and moves to black
-        times=3,                # Number of forward/backward passes for accuracy
-        right_threshold=50,     # The calibrated threshold for the right sensor
-        left_threshold=50       # The calibrated threshold for the left sensor
-    )
+    # its entire multistep alignment process.
+    await robot.line_squaring(speed=20, start_from_white=True, times=3, right_threshold=50, left_threshold=50)
 
     # The robot is now perfectly straight on the line
 ```

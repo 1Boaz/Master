@@ -1,81 +1,81 @@
-from pybricks.parameters import Button
-from pybricks.tools import wait, run_task
-
-from Runs import Run1, Run2
-from Robot import Robot
-
-
-# Class to contain the runs
-class Runs:
-    # Initializes a Robot instance
-    def __init__(self):
-        self.Robot = Robot()
-
-    # Defines/Imports run 1 in the Runs class
-    def run1(self):
-        Run1.run1(self.Robot)
-
-    # Defines/Imports run 2 in the Runs class
-    async def run2(self):
-        await Run2.run2(self.Robot)
+from pybricks.tools import run_task, wait, multitask
+from pybricks.hubs import PrimeHub
+from pybricks.parameters import Button, Color
+import Run1, Run2, Run3, Run4, Run5, Run6, Run7, Robot
 
 
-# Class to contain Master logic
-class Master:
-    # Sets current_run to 1, initializes Runs instance and displays
-    def __init__(self):
-        self.current_run = 1
-        self.runs = Runs()
-        self.runs.Robot.hub.display.number(self.current_run)
-
-    # Main logic for the Master
-    async def main(self):
-        # Don`t stop until program is terminated
-        while True:
-            pressed = self.runs.Robot.hub.buttons.pressed()
-            # Checks which buttons were pressed
-            if pressed in Button.LEFT:
-                # Goes back by 1 run
-                self.current_run -= 1
-                # Bound checking
-                if self.current_run <= 0:
-                    self.current_run = 2
-                # Waits until released
-                while self.runs.Robot.hub.buttons.pressed():
-                    await wait(10)
-                # Updates the Display
-                self.runs.Robot.hub.display.number(self.current_run)
-            elif pressed in Button.RIGHT:
-                # Goes forward by 1 run
-                self.current_run += 1
-                # Bound checking
-                if self.current_run >= 2:
-                    self.current_run = 1
-                # Waits until released
-                while self.runs.Robot.hub.buttons.pressed():
-                    await wait(10)
-                # Updates the Display
-                self.runs.Robot.hub.display.number(self.current_run)
-            elif pressed == Button.CENTER:
-                await self.call_run()
-
-    async def call_run(self) -> None:
-        # Matches the current run and runs it
-        match self.current_run:
-            case 1:
-                self.runs.run1()
-            case 2:
-                await self.runs.run2()
-            # Default case if none of the above matched
-            case _:
-                self.current_run = 1
+hub = PrimeHub()
+robot = Robot.Robot()
+run_index = 0
+runs = [
+    Run1.run1,
+    Run2.run2,
+    Run3.run3,
+    Run4.run4,
+    Run5.run5,
+    Run6.run6,
+    Run7.run7,
+]
 
 
-# Async main function for allowance of async runs
+async def terminate_run():
+    while not any(hub.buttons.pressed()):
+        await wait(10)
+
+
+async def indicate_run_stalled():
+    while True:
+        while robot.largeMotorLeft.stalled() or robot.largeMotorRight.stalled() or robot.attachmentMotorLeft.stalled() or robot.attachmentMotorRight.stalled():
+            robot.hub.light.blink(Color.RED)
+            await wait(250)
+
+
+async def battery_check():
+    battery_mv = hub.battery.voltage()
+    if battery_mv < 100:
+        while not any(hub.buttons.pressed()):
+            await wait(10)
+
+
 async def main():
-    master = Master()
-    await master.main()
+    global run_index
 
-if __name__ == "__main__":
-    run_task(main())
+    hub.system.set_stop_button((Button.CENTER, Button.BLUETOOTH))
+    hub.display.number(runs[run_index])
 
+    await battery_check()
+
+    while True:
+        pressed = []
+        while not any(pressed):
+            pressed = hub.buttons.pressed()
+            await wait(10)
+
+        while any(hub.buttons.pressed()):
+            await wait(10)
+
+        if Button.CENTER in pressed:
+            robot.hub.imu.reset_heading(0)
+            robot.largeMotorLeft.reset_angle(0)
+            robot.largeMotorRight.reset_angle(0)
+            robot.attachmentMotorLeft.reset_angle(0)
+            robot.attachmentMotorRight.reset_angle(0)
+
+            await multitask(terminate_run(),
+                            indicate_run_stalled(),
+                            runs[run_index](robot),
+                            race=True)
+
+            run_index = (run_index + 1) % len(runs)
+            hub.display.number(run_index + 1)
+
+        elif Button.RIGHT in pressed:
+            run_index = (run_index + 1) % len(runs)
+            hub.display.number(run_index + 1)
+
+        elif Button.LEFT in pressed:
+            run_index = (run_index - 1) % len(runs)
+            hub.display.number(run_index + 1)
+
+
+run_task(main())

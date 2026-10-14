@@ -7,12 +7,13 @@ This file explains every custom function and commonly used pattern for an FLL ro
 ### How to access the normal Pybricks functions
 Sometimes you need to use a function that is not coded in the `Robot` class (for example: displaying on the screen, moving with the `DriveBase` native functions, or making a sound). For that, we made sure to expose the following variables:
 
+*   **hub**: A PrimeHub object.
 *   **largeMotorLeft**: A motor instance with the `largeMotorLeft` port.
 *   **largeMotorRight**: A motor instance with the `largeMotorRight` port.
 *   **attachmentMotorLeft**: A motor instance with the `attachmentMotorLeft` port.
 *   **attachmentMotorRight**: A motor instance with the `attachmentMotorRight` port.
 *   **ColorSensorLeft**: A color sensor instance pointing to `ColorSensorLeft`.
-*   **colorSensorRight**: A color sensor instance pointing to `colorSensorRight`.
+*   **ColorSensorRight**: A color sensor instance pointing to `ColorSensorRight`.
 *   **movement**: A `DriveBase` object for controlling the robot's movement.
 
 ### Example:
@@ -21,22 +22,41 @@ def accessing_pybricks_functions(robot):
     robot.movement.drive(1000, 0)
 ```
 
+## Understanding `async` and `await`
+
+*   An `async` function has the ability to be paused and resumed.
+*   The `await` keyword is used to call and **wait** for an `async` function to complete.
+*   You can only use `await` inside another `async` function.
+
+This allows the robot to perform multiple actions at once (like running two motors for different times) and ensures your program waits for those complex actions to finish before moving on.
+
+## Example of `stop()`
+
+### Stops the motors and holds them in place, best for accuracy and to minimize slipping.
+
+```python
+def run_stop_example(robot):
+    robot.stop()
+```
+
 ## Example of `go()`
 
 ### Drives forward at 50% speed and does not stop on its own.
 
 ```python
-from Robot import wait_secs
+from pybricks.tools import wait
 
 def run_go_example(robot):
     # Starts the robot moving
     robot.go(50)
 
     # The program waits here for 2 seconds while the robot continues to drive
-    wait_secs(2)
+    # wait accepts time input as milliseconds(second/1000)
+    # so when using seconds as time input remember to multiply by a thousand once
+    wait(2 * 1000)
 
     # You must explicitly stop the robot
-    robot.movement.stop()
+    robot.stop()
 ```
 
 ## Example of `go_for_seconds()`
@@ -44,9 +64,9 @@ def run_go_example(robot):
 ### Drives forward at 30% speed for exactly 2.5 seconds.
 
 ```python
-def run_go_for_seconds_example(robot):
+async def run_go_for_seconds_example(robot):
     # This single command handles starting, waiting, and stopping
-    robot.go_for_seconds(speed=30, seconds=2.5)
+    await robot.go_for_seconds(speed=30, seconds=2.5)
 ```
 
 ## Example of `go_for_degrees()`
@@ -54,9 +74,9 @@ def run_go_for_seconds_example(robot):
 ### Drives forward at 40% speed until the motors rotate 360 degrees (1 full rotation).
 
 ```python
-def run_go_for_degrees_example(robot):
+async def run_go_for_degrees_example(robot):
     # Useful for moving a precise distance based on wheel rotations
-    robot.go_for_degrees(40, 360)
+    await robot.go_for_degrees(40, 360)
 ```
 
 ## Example of `go_tank()`
@@ -64,30 +84,22 @@ def run_go_for_degrees_example(robot):
 ### Starts a pivot turn that does not stop on its own. The right motor moves forward at 30% speed and the left motor moves backward at 30%.
 
 ```python
-from Robot import wait_secs
+from pybricks.tools import wait
 
-def run_go_tank_example(robot):
+async def run_go_tank_example(robot):
     # Starts the turn
     robot.go_tank(right_speed=30, left_speed=-30)
 
     # Let the robot turn for 1.5 seconds
-    wait_secs(1.5)
+    # wait accepts time input as milliseconds(second/1000)
+    # so when using seconds as time input remember to multiply by a thousand once
+    await wait(1.5 * 1000)
 
     # You must explicitly stop the robot
-    robot.movement.stop()
+    robot.stop()
 ```
 
 ---
-
-## Understanding `async` and `await`
-
-The following functions are special. They are defined as `async` functions.
-
-*   An `async` function has the ability to be paused and resumed.
-*   The `await` keyword is used to call and **wait** for an `async` function to complete.
-*   You can only use `await` inside another `async` function.
-
-This allows the robot to perform multiple actions at once (like running two motors for different times) and ensures your program waits for those complex actions to finish before moving on.
 
 ## Example of `go_tank_for_seconds()`
 
@@ -110,6 +122,19 @@ async def run_go_tank_for_degrees_example(robot):
     # 'await' tells the program to wait here until both motors
     # have completed their full rotations.
     await robot.go_tank_for_degrees(right_speed=40, left_speed=40, right_distance=-360, left_distance=360)
+```
+
+## Example of `turn_to()`
+
+### Rotates the robot precisely **to** a target heading (in degrees) using a PID controller and the built-in gyro.
+
+```python
+# This function must be async to use 'await'
+async def run_turn_to_example(robot):
+    # Turns the robot to face 90 degrees absolute heading
+    await robot.turn_to(target=90, KP=0.5, KI=0.01, KD=0.1, threshold=0.5)
+
+    print("Target heading reached!")
 ```
 
 ## Example of `line_squaring()`

@@ -17,15 +17,19 @@ class Robot:
         self.attachmentMotorLeft = Motor(Port.E)
         self.attachmentMotorRight = Motor(Port.D)
         self.ColorSensorLeft = ColorSensor(Port.C)
-        self.colorSensorRight = ColorSensor(Port.A)
+        self.ColorSensorRight = ColorSensor(Port.A)
 
         self.movement = DriveBase(self.largeMotorLeft, self.largeMotorRight, wheel_diameter=62.4, axle_track=72)
         self.movement.settings(to_percentage(75, True), 750, 150, 750)
         self.movement.use_gyro(True)
 
     # Starts driving at a specified speed(at percentage %) and steer(defaults to 0)
-    async def go(self, speed, steer=0):
+    def go(self, speed, steer=0):
         self.movement.drive(to_percentage(speed, True), steer)
+
+    def stop(self):
+        self.largeMotorLeft.hold()
+        self.largeMotorRight.hold()
 
     # Starts driving at a specified speed(at percentage %) and steer(defaults to 0) stops after the specified amount of seconds
     async def go_for_seconds(self, speed, seconds, steer=0):
@@ -48,7 +52,7 @@ class Robot:
         self.movement.stop()
 
     # Starts driving at a specified speed(at percentage %) for each wheel and steer(default to 0)
-    async def go_tank(self, right_speed, left_speed):
+    def go_tank(self, right_speed, left_speed):
         self.largeMotorRight.run(to_percentage(right_speed, True))
         self.largeMotorLeft.run(to_percentage(left_speed, True))
 
@@ -113,8 +117,7 @@ class Robot:
 
             await wait(10)
 
-        self.largeMotorLeft.hold()
-        self.largeMotorRight.hold()
+        self.stop()
 
     # Used to square(align) on a line
     async def line_squaring(self, speed: int, start_from_white: bool, times=3, delay=0.5, right_threshold=20, left_threshold=20):
@@ -128,11 +131,11 @@ class Robot:
             # Checks which function to use
             if start_from_white:
                 # Starts both motor tasks
-                right_task = self._wait_for_line_white(self.colorSensorRight, self.largeMotorRight, delay, right_threshold)
+                right_task = self._wait_for_line_white(self.ColorSensorRight, self.largeMotorRight, delay, right_threshold)
                 left_task = self._wait_for_line_white(self.ColorSensorLeft, self.largeMotorLeft, delay, left_threshold)
             else:
                 # Starts both motor tasks
-                right_task = self._wait_for_line_black(self.colorSensorRight, self.largeMotorRight, delay, right_threshold)
+                right_task = self._wait_for_line_black(self.ColorSensorRight, self.largeMotorRight, delay, right_threshold)
                 left_task = self._wait_for_line_black(self.ColorSensorLeft, self.largeMotorLeft, delay, left_threshold)
 
             # Awaits for the tasks to complete

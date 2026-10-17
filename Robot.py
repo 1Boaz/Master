@@ -6,8 +6,6 @@ from pybricks.robotics import DriveBase
 
 class Robot:
     def __init__(self):
-        current_angle = 0
-
         self.hub = EV3Brick()
 
         # Tune for your robot!

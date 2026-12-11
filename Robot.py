@@ -1,6 +1,6 @@
 from pybricks.hubs import EV3Brick
 from pybricks.parameters import Direction, Port
-from pybricks.pupdevices import Motor, ColorSensor
+from pybricks.ev3devices import Motor, ColorSensor
 from pybricks.robotics import DriveBase
 from pybricks.tools import wait, multitask
 
@@ -16,6 +16,8 @@ class Robot:
             self.attachment_motor_right = Motor(Port.A, Direction.CLOCKWISE)
             self.attachment_motor_left = Motor(Port.D, Direction.CLOCKWISE)
             # Drivebase, change only 'wheel_diameter' and 'axle_track'
+            self.wheel_diameter = 62.4
+            self.axle_track = 83
             self.movement = DriveBase(self.large_motor_left, self.large_motor_right, wheel_diameter=62.4, axle_track=83)
             # Color sensors, change ports as needed
             self.Color_sensor_right = ColorSensor(Port.S1)
